@@ -1,0 +1,16 @@
+@echo off
+setlocal
+
+set NASM=nasm
+set QEMU=qemu-system-x86_64
+
+if not exist build mkdir build
+%NASM% -f elf64 -o build\boot.o src\c\boot.asm
+if errorlevel 1 exit /b 1
+clang --target=x86_64-elf -ffreestanding -nostdlib -fno-stack-protector -fno-pic -mno-red-zone -mno-mmx -mno-sse -mno-sse2 -c src\c\kmain.c -o build\kmain.o
+if errorlevel 1 exit /b 1
+ld.lld -T src\c\linker.ld -o build\kernel_c.bin build\boot.o build\kmain.o
+if errorlevel 1 exit /b 1
+echo Built build\kernel_c.bin (C kernel, 0.4.1)
+
+if "%1"=="run" %QEMU% -kernel build\kernel_c.bin

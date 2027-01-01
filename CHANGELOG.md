@@ -5,6 +5,22 @@
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 本项目遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.4.1] - 2027-01-01
+
+开始**阶段 12「移植到 C」**：搭通了 NASM + clang + ld 的 C 化编译管线。
+
+### 新增
+
+- 最小 C 内核（`src/c/`）：`boot.asm`（Multiboot + 长模式 + 恒等分页）+ `kmain.c`
+  （freestanding C 入口，写 VGA）+ `linker.ld`（扁平二进制链接脚本）
+- 用 a.out kludge 输出扁平二进制，QEMU `-kernel` 直接启动，C 代码在长模式下跑通
+- 构建脚本：`build_c.bat` / `build_c.sh`（`nasm -f elf64` + `clang -ffreestanding`
+  + `ld.lld`）
+
+### 变更
+
+- 版本号 0.4.0 → 0.4.1
+
 ## [0.4.0] - 2026-11-15
 
 阶段 4「调度器」完成：调度器从最初的固定轮转，升级为「优先级 + 时间片 + 多级反馈
@@ -127,3 +143,4 @@
 [0.3.0]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.3.0
 [0.3.1]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.3.1
 [0.4.0]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.0
+[0.4.1]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.1
