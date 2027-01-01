@@ -1,9 +1,9 @@
-# Changelog
+# 变更日志
 
-All notable changes to Power Kernel are documented in this file.
+本文件记录 Power Kernel 的所有重要变更。
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
+本项目遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
 ## [0.4.0] - 2026-11-15
 
@@ -42,79 +42,85 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.3.1] - 2026-11-15
 
-### Changed
+### 变更
 
-- Boot self-tests now print a single summary line instead of six separate lines
+- 开机自检从 6 行测试信息合并为 1 行摘要（`[ok] self-tests passed`）
 
-### Removed
+### 移除
 
-- Local wiki pages (`wiki/`) and the wiki preview server (`wiki_server.py`)
+- 本地 wiki 页面（`wiki/`）与 wiki 预览服务器（`wiki_server.py`）
 
 ## [0.3.0] - 2026-10-18
 
-### Added
+阶段 3「用户态与进程」完成。
 
-- User-mode (ring 3) task support: 64-bit TSS with RSP0, user code/data GDT descriptors
-- Ring 3 → ring 0 → ring 3 transition via a DPL-3 `int 0x80` gate
-- Process model: `fork` / `exit` / `wait` with parent-child tracking, exit status, and zombie reaping
-- Per-process address space: each process gets its own PML4 and CR3; `fork` copies user pages while sharing the kernel's identity/direct/high mappings
-- `exec`: replaces a process image with a new program (fresh address space, new user stack, jump to entry)
-- ELF64 loader: parses the ELF header and loads PT_LOAD segments into a fresh address space
-- `clone`: spawns a thread that shares the caller's address space and runs a ring-3 entry point on a fresh user stack
-- Reparent on exit: orphaned children are adopted by init; exiting processes free their user pages
-- New shell commands: `uptime`, `cpu`, `reboot`, `cls`
+### 新增
 
-### Fixed
+- 用户态（ring 3）任务：64 位 TSS（含 RSP0）、用户代码/数据段 GDT 描述符
+- ring 3 → ring 0 → ring 3 的特权级切换（DPL-3 的 `int 0x80` 门）
+- 进程模型：`fork` / `exit` / `wait`，含父子关系跟踪、退出状态、僵尸回收
+- 每进程独立地址空间：各自独立的 PML4 与 CR3；`fork` 复制用户页、共享内核映射
+- `exec`：替换进程镜像（新地址空间 + 新用户栈 + 跳转入口）
+- ELF64 加载器：解析 ELF 头并加载 PT_LOAD 段到新地址空间
+- `clone`：创建共享地址空间的线程，在新用户栈上运行 ring-3 入口
+- 孤儿收养：退出进程的用户页被回收；孤儿子进程归 init 收养
+- 新增 shell 命令：`uptime`、`cpu`、`reboot`、`cls`
 
-- `kprint_hex` always printed zero for non-zero values (rotating register `rdx` was clobbered by `kputc`)
-- User page-table walk was supervisor-only, blocking ring-3 access (now sets the user bit on intermediate tables)
-- Per-task kernel stack (RSP0) so a forked child's syscall no longer corrupts its parent's saved context
+### 修复
+
+- `kprint_hex` 打印非零值总是输出 0（循环移位用的 `rdx` 被 `kputc` 破坏）
+- 用户页表项是 supervisor-only，导致 ring-3 无法访问（现在中间页表也设用户位）
+- 每任务内核栈（RSP0）：fork 出的子进程系统调用不再破坏父进程的保存上下文
 
 ## [0.2.0] - 2026-10-18
 
-### Added
+阶段 2「虚拟内存」完成。
 
-- Higher-half kernel (relocated to -2 GiB virtual, loaded at 2 MiB physical)
-- 4-level page tables (PML4/PDPT/PD/PT) with 2 MiB huge pages
-- Direct map of physical memory (1 GiB → 0xFFFF800000000000)
-- Virtual memory manager: map / unmap / new address space / CR3 switch
-- Demand paging (lazy allocation via page-fault handler)
-- Copy-on-write (CR0.WP + page copy + remap, with TLB invalidation)
-- Buddy physical page allocator (order 0-12, split/coalesce)
-- Slab kernel heap (kmalloc/kfree over 8 object-size caches)
+### 新增
+
+- 高半区内核（虚拟地址 -2 GiB，物理加载 2 MiB）
+- 4 级页表（PML4/PDPT/PD/PT），2 MiB 大页
+- 物理内存直接映射（1 GiB → 0xFFFF800000000000）
+- 虚拟内存管理器：map / unmap / 新建地址空间 / CR3 切换
+- 按需分页（页错误处理器中的惰性分配）
+- 写时复制（CR0.WP + 页复制 + 重映射，带 TLB 失效）
+- buddy 物理页分配器（阶 0-12，分裂/合并）
+- slab 内核堆（8 个对象大小缓存的 kmalloc/kfree）
 - mmap / munmap / mprotect
 
-### Changed
+### 变更
 
-- Banner simplified to `Power Kernel <version>` + `x86_64 microkernel`
-- Version numbering is now `0.x` (beta) until the API stabilises
-- `help` is a formatted, per-command list with descriptions
-- `tasks` shows human-readable state names
-- VGA hardware cursor now follows the software cursor
+- banner 简化为 `Power Kernel <版本>` + `x86_64 microkernel`
+- 版本号采用 `0.x`（beta），直到 API 稳定
+- `help` 变为带说明的逐条命令列表
+- `tasks` 显示可读的状态名
+- VGA 硬件光标跟随软件光标
 
-### Fixed
+### 修复
 
-- `pmm_free_pages` returned a garbage free-page count
-- Missing CR0.WP, missing invlpg, and register-clobber bugs in the VMM path
-- VGA colour byte was never initialised (black-on-black text)
-- `vga_set_cursor` clobbered `al`, which corrupted keyboard input
-- Removed the auto-pinging client task (no more boot-time console spam)
+- `pmm_free_pages` 返回错误的空闲页计数
+- VMM 路径中缺失 CR0.WP、缺失 invlpg、寄存器破坏等 bug
+- VGA 颜色字节未初始化（黑底黑字）
+- `vga_set_cursor` 破坏 `al`，导致键盘输入损坏
+- 移除自动 ping 的客户端任务（开机不再刷屏）
 
 ## [0.1.0] - 2026-10-18
 
-### Added
+阶段 0「基础内核」完成。
 
-- Multiboot1 boot entry with 32-bit to 64-bit long-mode switch
-- 64-bit GDT, 256-entry IDT, PIC remap, PIT timer (100 Hz)
-- Identity-mapped 1 GiB address space (2 MiB pages)
-- Physical memory manager (bitmap) from the Multiboot memory map
-- Kernel heap (bump allocator)
-- Preemptive round-robin scheduler
-- Message-passing IPC (send / recv / reply) with per-task mailboxes
-- System call interface (`int 0x80`)
-- VGA and serial (COM1) consoles
-- PS/2 keyboard driver and interactive shell
-- Build system: Makefile, build.sh, build.bat, GRUB ISO support
+### 新增
+
+- Multiboot1 引导入口，32 位到 64 位长模式切换
+- 64 位 GDT、256 项 IDT、PIC 重映射、PIT 定时器（100 Hz）
+- 恒等映射的 1 GiB 地址空间（2 MiB 页）
+- 物理内存管理器（位图，基于 Multiboot 内存映射）
+- 内核堆（bump 分配器）
+- 抢占式轮转调度器
+- 消息传递 IPC（send / recv / reply），每任务邮箱
+- 系统调用接口（`int 0x80`）
+- VGA 与串口（COM1）控制台
+- PS/2 键盘驱动与交互式 shell
+- 构建系统：Makefile、build.sh、build.bat、GRUB ISO 支持
 
 [0.1.0]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.2.0
