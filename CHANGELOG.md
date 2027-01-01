@@ -5,6 +5,21 @@
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 本项目遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.4.2] - 2027-01-01
+
+C 内核升级为**高半区**，与现有 kernel.asm 架构对齐。
+
+### 新增
+
+- C 内核（`src/c/`）跑在高半区：虚拟 `0xFFFFFFFF80000000`、物理 `0x200000`，
+  boot 段（`0x100000`）用 4 级分页做恒等映射 + 高半区映射后跳入 C
+- 链接方式改为 ELF + `llvm-objcopy -O binary`（VMA 高半区 / LMA 物理），
+  解决 lld 二进制输出对高半区 VMA 的支持问题
+
+### 变更
+
+- 版本号 0.4.1 → 0.4.2
+
 ## [0.4.1] - 2027-01-01
 
 开始**阶段 12「移植到 C」**：搭通了 NASM + clang + ld 的 C 化编译管线。
@@ -144,3 +159,4 @@
 [0.3.1]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.3.1
 [0.4.0]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.0
 [0.4.1]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.1
+[0.4.2]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.2
