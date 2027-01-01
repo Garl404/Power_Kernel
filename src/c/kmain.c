@@ -1,12 +1,16 @@
-/* kmain.c - Power Kernel C 内核入口（0.4.2 高半区） */
+/* kmain.c - Power Kernel C 内核入口（0.4.3：C 版 VGA + 串口驱动） */
+#include "vga.h"
+#include "serial.h"
 
 void kmain(void) {
-    volatile unsigned short *vga = (volatile unsigned short *)0xB8000;
-    const char *msg = "Power Kernel 0.4.2 (C, high-half)";
+    vga_init();
+    serial_init();
 
-    for (int i = 0; msg[i] != '\0'; i++) {
-        vga[i] = (unsigned short)(0x0F00 | (unsigned char)msg[i]);
-    }
+    vga_puts("Power Kernel 0.4.3 (C)\n");
+    vga_puts("VGA driver in C: OK\n");
+
+    serial_puts("Power Kernel 0.4.3 (C) serial\n");
+    serial_puts("serial driver in C: OK\n");
 
     for (;;) {
         __asm__ volatile ("hlt");

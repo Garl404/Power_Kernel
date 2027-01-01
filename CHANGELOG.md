@@ -5,6 +5,21 @@
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 本项目遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.4.3] - 2027-01-01
+
+第一个用 C 重写的子系统：**VGA + 串口驱动**。
+
+### 新增
+
+- C 版 VGA 文本模式驱动（`src/c/vga.c` / `vga.h`）：清屏、滚动、换行/退格、
+  颜色、`vga_puts` 字符串输出
+- C 版串口驱动（`src/c/serial.c` / `serial.h`）：COM1（0x3F8）初始化 + 轮询输出
+- 构建脚本支持多 .c 文件编译（`-Isrc/c` 头文件路径）
+
+### 变更
+
+- 版本号 0.4.2 → 0.4.3
+
 ## [0.4.2] - 2027-01-01
 
 C 内核升级为**高半区**，与现有 kernel.asm 架构对齐。
@@ -160,3 +175,4 @@ C 内核升级为**高半区**，与现有 kernel.asm 架构对齐。
 [0.4.0]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.0
 [0.4.1]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.1
 [0.4.2]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.2
+[0.4.3]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.3
