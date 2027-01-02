@@ -133,7 +133,7 @@
 - [x] 交叉编译器（本机用 `clang --target=x86_64-elf -ffreestanding` + `ld.lld`）
 - [x] 链接脚本；asm 启动 → C 入口（`src/c/`：boot.asm + kmain.c + linker.ld 已跑通）
 - [x] 高半区 C 内核（VMA 0xFFFFFFFF80000000 / PMA 0x200000，与 kernel.asm 架构对齐）
-- [ ] 逐子系统重写（VGA + 串口 ✅；待：IDT/PIC/PIT、内存管理、调度器、进程；
+- [ ] 逐子系统重写（VGA + 串口 + 中断(IDT/PIC/PIT) ✅；待：内存管理、调度器、进程；
   保留汇编：boot、上下文切换、系统调用入口、中断门）
 - [ ] 现代构建系统（Makefile/CMake）+ 单元测试 + CI
 

@@ -5,6 +5,21 @@
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 本项目遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.4.4] - 2027-01-02
+
+C 内核接入中断：**IDT / PIC / PIT**。
+
+### 新增
+
+- C 版中断驱动（`src/c/interrupt.c` / `interrupt.h`）：IDT 256 项、PIC 重映射到
+  32-47、PIT 100Hz
+- 汇编中断桩（`src/c/int.asm`）：IRQ 桩保存寄存器 → 调 C `c_isr_handler` → 恢复 → iretq
+- 定时器中断（每秒打点）+ 键盘中断（scancode→ASCII 回显）
+
+### 变更
+
+- 版本号 0.4.3 → 0.4.4
+
 ## [0.4.3] - 2027-01-01
 
 第一个用 C 重写的子系统：**VGA + 串口驱动**。
@@ -176,3 +191,4 @@ C 内核升级为**高半区**，与现有 kernel.asm 架构对齐。
 [0.4.1]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.1
 [0.4.2]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.2
 [0.4.3]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.3
+[0.4.4]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.4
