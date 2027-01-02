@@ -5,6 +5,27 @@
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 本项目遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.4.10] - 2027-01-02
+
+C 内核接入**进程模型（fork）+ 每进程地址空间**。
+
+### 新增
+
+- 最小 VMM（`src/c/vmm.c` / `vmm.h`）：`vmm_new_space`（新建 PML4，复制内核映射）、
+  `vmm_switch`（切 CR3）
+- 每任务 CR3（TCB 新增 `cr3` 字段），调度时切换地址空间
+- `fork`（`SYS_FORK` + `fork_user`）：创建独立地址空间的子进程（独立用户栈）
+- 用户态 fork 演示：父进程打印 `parent`、子进程打印 `child`
+
+### 修复
+
+- TSS 的 RSP0 在任务创建时就被设置成新任务的栈，导致父进程后续系统调用
+  用错内核栈、子进程崩溃；改为在 `schedule()` 切换任务时更新 RSP0
+
+### 变更
+
+- 版本号 0.4.9 → 0.4.10
+
 ## [0.4.9] - 2027-01-02
 
 C 内核接入交互式 **shell**。
@@ -300,3 +321,4 @@ C 内核升级为**高半区**，与现有 kernel.asm 架构对齐。
 [0.4.7]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.7
 [0.4.8]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.8
 [0.4.9]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.9
+[0.4.10]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.10

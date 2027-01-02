@@ -3,6 +3,7 @@
 #include "scheduler.h"
 #include "vga.h"
 #include "serial.h"
+#include "vmm.h"
 
 #define MAX_TASKS   32
 #define STACK_SIZE  4096
@@ -16,6 +17,7 @@ struct tcb {
     uint8_t  priority;
     uint8_t  policy;
     uint64_t slice;
+    uint64_t cr3;
     /* 邮箱 */
     char     mailbox[MSG_QUEUE_LEN][MSG_SIZE];
     uint8_t  mail_from[MSG_QUEUE_LEN];
@@ -31,6 +33,21 @@ static struct tcb tasks[MAX_TASKS];
 static int current_task = 0;
 static uint8_t stacks[MAX_TASKS][STACK_SIZE];
 static uint64_t ticks = 0;
+
+struct tss {
+    uint32_t reserved0;
+    uint64_t rsp0;
+    uint64_t rsp1;
+    uint64_t rsp2;
+    uint64_t reserved1;
+    uint64_t ist[7];
+    uint32_t reserved2;
+    uint32_t reserved3;
+    uint16_t reserved4;
+    uint16_t iomap_base;
+} __attribute__((packed));
+
+static struct tss tss;
 
 extern void switch_to(uint64_t *old_rsp, uint64_t new_rsp);
 
@@ -89,6 +106,7 @@ int task_create(void (*entry)(void), const char *name) {
     t->priority = 4;
     t->policy = 0;
     t->slice = 50;
+    t->cr3 = vmm_current();
     t->mail_head = 0;
     t->mail_tail = 0;
     t->mail_count = 0;
@@ -133,9 +151,14 @@ void schedule(void) {
 
     current_task = next;
     tasks[next].state = TASK_RUNNING;
+    tss.rsp0 = (uint64_t)((uint8_t *)stacks[next] + STACK_SIZE);
 
     if (old == next) {
         return;
+    }
+
+    if (tasks[old].cr3 != tasks[next].cr3) {
+        vmm_switch(tasks[next].cr3);
     }
 
     switch_to(&tasks[old].rsp, tasks[next].rsp);
@@ -208,21 +231,7 @@ int ipc_recv(char *buf) {
 #define USER_DATA_SEL  0x18
 #define USER_CODE_SEL  0x20
 #define USER_STACK_TOP 0xE00000    /* 用户栈（在恒等映射 [0,16MiB) 内，用户可访问） */
-
-struct tss {
-    uint32_t reserved0;
-    uint64_t rsp0;
-    uint64_t rsp1;
-    uint64_t rsp2;
-    uint64_t reserved1;
-    uint64_t ist[7];
-    uint32_t reserved2;
-    uint32_t reserved3;
-    uint16_t reserved4;
-    uint16_t iomap_base;
-} __attribute__((packed));
-
-static struct tss tss;
+#define CHILD_STACK_TOP 0xF00000   /* fork 子进程的用户栈 */
 
 extern uint8_t  tss_desc[];
 extern void     enter_user(void);
@@ -256,6 +265,7 @@ int task_create_user(void (*entry)(void), const char *name) {
     t->priority = 4;
     t->policy = 0;
     t->slice = 50;
+    t->cr3 = vmm_current();
     t->mail_head = 0;
     t->mail_tail = 0;
     t->mail_count = 0;
@@ -279,8 +289,54 @@ int task_create_user(void (*entry)(void), const char *name) {
     *--sp = 0;                               /* r15 */
     t->rsp = (uint64_t)sp;
 
-    /* 该任务 ring3 → ring0 时切换到它自己的内核栈顶 */
-    tss.rsp0 = (uint64_t)((uint8_t *)stacks[i] + STACK_SIZE);
+    return i;
+}
+
+int fork_user(void (*child_entry)(void), const char *name) {
+    uint64_t new_cr3 = vmm_new_space();
+    if (new_cr3 == 0) {
+        return -1;
+    }
+
+    int i;
+    for (i = 0; i < MAX_TASKS; i++) {
+        if (tasks[i].state == TASK_FREE) {
+            break;
+        }
+    }
+    if (i == MAX_TASKS) {
+        return -1;
+    }
+
+    struct tcb *t = &tasks[i];
+    t->entry = (uint64_t)child_entry;
+    t->state = TASK_READY;
+    t->pid = (uint8_t)i;
+    t->priority = 4;
+    t->policy = 0;
+    t->slice = 50;
+    t->cr3 = new_cr3;                     /* 子进程独立地址空间 */
+    t->mail_head = 0;
+    t->mail_tail = 0;
+    t->mail_count = 0;
+    t->sleep_until = 0;
+    t->exit_status = 0;
+    tcb_set_name(t, name);
+
+    uint64_t *sp = (uint64_t *)((uint8_t *)stacks[i] + STACK_SIZE);
+    *--sp = (uint64_t)(USER_DATA_SEL | 3);
+    *--sp = CHILD_STACK_TOP;              /* 子进程独立用户栈 */
+    *--sp = 0x202;
+    *--sp = (uint64_t)(USER_CODE_SEL | 3);
+    *--sp = (uint64_t)child_entry;
+    *--sp = (uint64_t)enter_user;
+    *--sp = 0;
+    *--sp = 0;
+    *--sp = 0;
+    *--sp = 0;
+    *--sp = 0;
+    *--sp = 0;
+    t->rsp = (uint64_t)sp;
 
     return i;
 }

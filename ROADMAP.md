@@ -134,8 +134,8 @@
 - [x] 链接脚本；asm 启动 → C 入口（`src/c/`：boot.asm + kmain.c + linker.ld 已跑通）
 - [x] 高半区 C 内核（VMA 0xFFFFFFFF80000000 / PMA 0x200000，与 kernel.asm 架构对齐）
 - [ ] 逐子系统重写（VGA + 串口 + 中断 + 内存 + 调度器 + IPC/系统调用 + 用户态(ring3)
-  + shell ✅；待：进程 fork/exec/ELF（每进程地址空间/VMM）；保留汇编：boot、
-  上下文切换、系统调用入口、中断门）
+  + shell + 进程(fork/每进程地址空间) ✅；待：线程(clone)、ELF(exec)；保留汇编：
+  boot、上下文切换、系统调用入口、中断门）
 - [ ] 现代构建系统（Makefile/CMake）+ 单元测试 + CI
 
 ---

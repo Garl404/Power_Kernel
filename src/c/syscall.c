@@ -41,6 +41,9 @@ void c_syscall_handler(struct regs *r) {
         schedule();
         r->rax = 0;
         break;
+    case SYS_FORK:
+        r->rax = (uint64_t)fork_user((void (*)(void))r->rdi, "child");
+        break;
     default:
         r->rax = (uint64_t)-1;
         break;

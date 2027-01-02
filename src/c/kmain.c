@@ -38,9 +38,9 @@ extern void shell_task(void);   /* 来自 shell.c */
 void kmain(void) {
     vga_init();
     serial_init();
-    vga_puts("Power Kernel 0.4.9 (C)\n");
-    serial_puts("Power Kernel 0.4.9 (C) serial\n");
-    serial_puts("shell + IPC + user mode (ring 3)\n");
+    vga_puts("Power Kernel 0.4.10 (C)\n");
+    serial_puts("Power Kernel 0.4.10 (C) serial\n");
+    serial_puts("shell + IPC + user mode + fork\n");
 
     interrupt_init();
     memory_init();
