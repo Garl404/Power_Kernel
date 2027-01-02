@@ -30,6 +30,8 @@ clang %CFLAGS% -c src\c\memory.c -o build\memory.o
 if errorlevel 1 exit /b 1
 clang %CFLAGS% -c src\c\buddy.c -o build\buddy.o
 if errorlevel 1 exit /b 1
+clang %CFLAGS% -c src\c\slab.c -o build\slab.o
+if errorlevel 1 exit /b 1
 clang %CFLAGS% -c src\c\scheduler.c -o build\scheduler.o
 if errorlevel 1 exit /b 1
 clang %CFLAGS% -c src\c\vmm.c -o build\vmm.o
@@ -40,7 +42,7 @@ clang %CFLAGS% -c src\c\shell.c -o build\shell.o
 if errorlevel 1 exit /b 1
 clang %CFLAGS% -c src\c\elf.c -o build\elf.o
 if errorlevel 1 exit /b 1
-ld.lld -T src\c\linker.ld -o build\kernel_c.elf build\boot.o build\int.o build\switch.o build\syscall_stub.o build\user.o build\elf_bin.o build\kmain.o build\vga.o build\serial.o build\interrupt.o build\memory.o build\buddy.o build\scheduler.o build\vmm.o build\syscall.o build\shell.o build\elf.o
+ld.lld -T src\c\linker.ld -o build\kernel_c.elf build\boot.o build\int.o build\switch.o build\syscall_stub.o build\user.o build\elf_bin.o build\kmain.o build\vga.o build\serial.o build\interrupt.o build\memory.o build\buddy.o build\slab.o build\scheduler.o build\vmm.o build\syscall.o build\shell.o build\elf.o
 if errorlevel 1 exit /b 1
 llvm-objcopy -O binary build\kernel_c.elf build\kernel_c.bin
 if errorlevel 1 exit /b 1

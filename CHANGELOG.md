@@ -5,6 +5,21 @@
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 本项目遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.5.1] - 2027-01-02
+
+性能优化：**slab 内核堆**。
+
+### 新增
+
+- slab 分配器（`src/c/slab.c` / `slab.h`）：8 个对象缓存（16..2048 字节），
+  小对象 O(1) 分配/释放
+- 替换原来的首次适配自由链表（O(n) 扫描）
+
+### 变更
+
+- `kmalloc` / `kfree` 委托给 slab
+- 版本号 0.5.0 → 0.5.1
+
 ## [0.5.0] - 2027-01-02
 
 开始性能优化：**buddy 物理页分配器**。
@@ -358,3 +373,4 @@ C 内核升级为**高半区**，与现有 kernel.asm 架构对齐。
 [0.4.10]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.10
 [0.4.11]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.11
 [0.5.0]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.5.0
+[0.5.1]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.5.1

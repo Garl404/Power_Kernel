@@ -38,9 +38,9 @@ extern void shell_task(void);   /* 来自 shell.c */
 void kmain(void) {
     vga_init();
     serial_init();
-    vga_puts("Power Kernel 0.5.0 (C)\n");
-    serial_puts("Power Kernel 0.5.0 (C) serial\n");
-    serial_puts("buddy allocator + shell + fork/exec/ELF\n");
+    vga_puts("Power Kernel 0.5.1 (C)\n");
+    serial_puts("Power Kernel 0.5.1 (C) serial\n");
+    serial_puts("buddy + slab allocators\n");
 
     interrupt_init();
     memory_init();
@@ -55,6 +55,26 @@ void kmain(void) {
         pmm_free(p3);
         serial_puts("[buddy test: ");
         serial_puts((pmm_free_count() == before) ? "PASS" : "FAIL");
+        serial_puts("]\n");
+    }
+    {
+        /* slab 自检：不同大小对象分配/释放/再分配 */
+        void *a = kmalloc(8);
+        void *b = kmalloc(100);
+        void *c = kmalloc(1000);
+        void *d = kmalloc(40);
+        kfree(b);
+        kfree(d);
+        void *b2 = kmalloc(100);
+        void *d2 = kmalloc(40);
+        int ok = (a && b && c && d && b2 && d2) &&
+                 (b2 == b) && (d2 == d);   /* 复用刚释放的对象 */
+        kfree(a);
+        kfree(c);
+        kfree(b2);
+        kfree(d2);
+        serial_puts("[slab test: ");
+        serial_puts(ok ? "PASS" : "FAIL");
         serial_puts("]\n");
     }
     syscall_init();
