@@ -34,6 +34,8 @@ _start:
     cli
     cld
     mov esp, boot_stack_top
+    mov [mb_magic], eax          ; 保存 Multiboot magic
+    mov [mb_info], ebx           ; 保存 Multiboot info 指针
 
     ; 检查长模式支持
     mov eax, 0x80000000
@@ -45,9 +47,9 @@ _start:
     test edx, 1 << 29
     jz .no_long
 
-    ; 清零页表（pml4 + 4 张下级表 ≈ 20 KiB）
+    ; 清零页表（5 张表：pml4 + 4 张下级表 = 20 KiB = 5120 dwords）
     mov edi, pml4
-    mov ecx, 7168
+    mov ecx, 5120
     xor eax, eax
     rep stosd
 
@@ -131,6 +133,11 @@ pdpt_high: resb 4096
 pd_high:   resb 4096
 boot_stack: resb 4096
 boot_stack_top:
+
+global mb_magic
+global mb_info
+mb_magic: resd 1
+mb_info:  resq 1
 
 ; ---- 高半区内核入口 ----
 section .text

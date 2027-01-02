@@ -5,6 +5,27 @@
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 本项目遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.4.5] - 2027-01-02
+
+C 内核接入内存管理：**PMM（物理页）+ 内核堆**。
+
+### 新增
+
+- C 版内存管理（`src/c/memory.c` / `memory.h`）：
+  - **PMM**：位图物理页分配器，解析 Multiboot 内存映射（mmap）找可用区域，
+    钳到内核之上避免分配出内核本身
+  - **内核堆**：固定区域上的首次适配自由链表（`kmalloc` / `kfree`）
+- `boot.asm` 保存 Multiboot magic + info 指针，供内存管理器使用
+
+### 修复
+
+- 页表清零用了 7 张表的大小（7168 dword），但只有 5 张表，多清零的 8 KiB
+  把 `mb_magic` / `mb_info` 覆盖成 0，导致 `memory_init` 读无效指针崩溃
+
+### 变更
+
+- 版本号 0.4.4 → 0.4.5
+
 ## [0.4.4] - 2027-01-02
 
 C 内核接入中断：**IDT / PIC / PIT**。
@@ -192,3 +213,4 @@ C 内核升级为**高半区**，与现有 kernel.asm 架构对齐。
 [0.4.2]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.2
 [0.4.3]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.3
 [0.4.4]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.4
+[0.4.5]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.5
