@@ -58,6 +58,10 @@ static void idt_set_gate(uint8_t num, uint64_t base, uint16_t sel, uint8_t flags
     idt[num].zero        = 0;
 }
 
+void idt_install(uint8_t num, uint64_t base, uint8_t flags) {
+    idt_set_gate(num, base, KERNEL_CODE_SEL, flags);
+}
+
 static void idt_load(void) {
     struct idt_ptr ptr;
     ptr.limit = (uint16_t)(sizeof(idt) - 1);
@@ -94,11 +98,11 @@ static void pic_eoi(uint8_t irq) {
 
 static void timer_handler(void) {
     tick_count++;
-    if ((tick_count % 100) == 0) {
+    if (tick_count % 100 == 0) {
         vga_putc('.');
         serial_putc('.');
     }
-    schedule();
+    scheduler_tick();
 }
 
 /* 键盘 scancode（set 1）→ ASCII，简化的可打印映射 */

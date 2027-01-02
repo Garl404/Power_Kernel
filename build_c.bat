@@ -12,6 +12,8 @@ if errorlevel 1 exit /b 1
 if errorlevel 1 exit /b 1
 %NASM% -f elf64 -o build\switch.o src\c\switch.asm
 if errorlevel 1 exit /b 1
+%NASM% -f elf64 -o build\syscall_stub.o src\c\syscall.asm
+if errorlevel 1 exit /b 1
 clang %CFLAGS% -c src\c\kmain.c -o build\kmain.o
 if errorlevel 1 exit /b 1
 clang %CFLAGS% -c src\c\vga.c -o build\vga.o
@@ -24,7 +26,9 @@ clang %CFLAGS% -c src\c\memory.c -o build\memory.o
 if errorlevel 1 exit /b 1
 clang %CFLAGS% -c src\c\scheduler.c -o build\scheduler.o
 if errorlevel 1 exit /b 1
-ld.lld -T src\c\linker.ld -o build\kernel_c.elf build\boot.o build\int.o build\switch.o build\kmain.o build\vga.o build\serial.o build\interrupt.o build\memory.o build\scheduler.o
+clang %CFLAGS% -c src\c\syscall.c -o build\syscall.o
+if errorlevel 1 exit /b 1
+ld.lld -T src\c\linker.ld -o build\kernel_c.elf build\boot.o build\int.o build\switch.o build\syscall_stub.o build\kmain.o build\vga.o build\serial.o build\interrupt.o build\memory.o build\scheduler.o build\syscall.o
 if errorlevel 1 exit /b 1
 llvm-objcopy -O binary build\kernel_c.elf build\kernel_c.bin
 if errorlevel 1 exit /b 1

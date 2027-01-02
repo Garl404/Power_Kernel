@@ -1,55 +1,52 @@
-/* kmain.c - Power Kernel C 内核入口（0.4.6：调度器） */
+/* kmain.c - Power Kernel C 内核入口（0.4.7：IPC + 系统调用） */
 #include "vga.h"
 #include "serial.h"
 #include "interrupt.h"
 #include "memory.h"
 #include "scheduler.h"
+#include "syscall.h"
 
-static void spin_delay(void) {
-    for (volatile int i = 0; i < 200000; i++) {
+#define SERVER_PID 1
+#define CLIENT_PID 2
+
+static void server_task(void) {
+    char buf[64];
+    for (;;) {
+        int from = (int)syscall1(SYS_RECV, (uint64_t)buf);
+        syscall2(SYS_WRITE, (uint64_t)"[server recv: ", 14);
+        syscall2(SYS_WRITE, (uint64_t)buf, 8);
+        syscall2(SYS_WRITE, (uint64_t)"]\n", 2);
+        syscall2(SYS_SEND, (uint64_t)from, (uint64_t)"ack");
     }
 }
 
-static void task_a(void) {
+static void client_task(void) {
+    char buf[64];
     for (;;) {
-        serial_putc('A');
-        vga_putc('A');
-        spin_delay();
-    }
-}
-
-static void task_b(void) {
-    for (;;) {
-        serial_putc('B');
-        vga_putc('B');
-        spin_delay();
-    }
-}
-
-static void task_c(void) {
-    for (;;) {
-        serial_putc('C');
-        vga_putc('C');
-        spin_delay();
+        syscall2(SYS_SEND, SERVER_PID, (uint64_t)"ping");
+        syscall1(SYS_RECV, (uint64_t)buf);
+        syscall2(SYS_WRITE, (uint64_t)"[client got: ", 13);
+        syscall2(SYS_WRITE, (uint64_t)buf, 4);
+        syscall2(SYS_WRITE, (uint64_t)"]\n", 2);
+        syscall1(SYS_SLEEP, 30);   /* 睡 30 tick 再发下一条 */
     }
 }
 
 void kmain(void) {
     vga_init();
     serial_init();
-    vga_puts("Power Kernel 0.4.6 (C)\n");
-    serial_puts("Power Kernel 0.4.6 (C) serial\n");
-    serial_puts("scheduler: 3 tasks round-robin\n");
+    vga_puts("Power Kernel 0.4.7 (C)\n");
+    serial_puts("Power Kernel 0.4.7 (C) serial\n");
+    serial_puts("IPC: client <-> server over syscalls\n");
 
     interrupt_init();
     memory_init();
+    syscall_init();
     scheduler_init();
+    scheduler_start();
 
-    scheduler_start();      /* 先把当前 kmain 上下文注册为任务 0（空闲） */
-
-    task_create(task_a, "A");
-    task_create(task_b, "B");
-    task_create(task_c, "C");
+    task_create(server_task, "server");
+    task_create(client_task, "client");
 
     for (;;) {
         __asm__ volatile ("hlt");

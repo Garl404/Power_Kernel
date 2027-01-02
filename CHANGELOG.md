@@ -5,6 +5,27 @@
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 本项目遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.4.7] - 2027-01-02
+
+C 内核接入 **IPC（消息传递）+ 系统调用（int 0x80）**。
+
+### 新增
+
+- **IPC**（在 `scheduler.c` 中）：每任务邮箱（8 × 64 字节），`ipc_send`（唤醒阻塞
+  接收者）/ `ipc_recv`（无消息时阻塞）
+- **系统调用**（`src/c/syscall.c` + `syscall.asm`）：`int 0x80` 门（DPL3），
+  支持 exit / write / send / recv / getpid / sleep / yield
+- 任务阻塞态：`TASK_RECV`、`TASK_SLEEP`；`task_exit` / `task_sleep`
+- 定时器 `scheduler_tick`：唤醒到期睡眠任务 + 调度
+
+### 修复
+
+- `SYS_RECV` 处理器读错寄存器（缓冲区在 rdi，却读了 rsi）
+
+### 变更
+
+- 版本号 0.4.6 → 0.4.7
+
 ## [0.4.6] - 2027-01-02
 
 C 内核接入调度器：**任务 + 轮转调度**。
@@ -236,3 +257,4 @@ C 内核升级为**高半区**，与现有 kernel.asm 架构对齐。
 [0.4.4]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.4
 [0.4.5]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.5
 [0.4.6]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.6
+[0.4.7]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.7
