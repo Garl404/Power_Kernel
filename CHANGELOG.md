@@ -5,6 +5,27 @@
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 本项目遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.4.6] - 2027-01-02
+
+C 内核接入调度器：**任务 + 轮转调度**。
+
+### 新增
+
+- C 版调度器（`src/c/scheduler.c` / `scheduler.h`）：TCB、`task_create`、
+  `schedule`（轮转）、空闲任务注册
+- 汇编上下文切换（`src/c/switch.asm`）：`switch_to` 保存/恢复 rbx/rbp/r12-r15
+- 定时器每次 tick 调用 `schedule()` 抢占，3 任务 A/B/C 轮转打印
+
+### 修复
+
+- `switch_to` 缺 `sti`：新任务首次进入时 IF=0（关中断），定时器无法抢占、
+  单任务独占 CPU
+- 任务创建在 `scheduler_start` 之前，导致任务 A 占了空闲槽位被覆盖
+
+### 变更
+
+- 版本号 0.4.5 → 0.4.6
+
 ## [0.4.5] - 2027-01-02
 
 C 内核接入内存管理：**PMM（物理页）+ 内核堆**。
@@ -214,3 +235,4 @@ C 内核升级为**高半区**，与现有 kernel.asm 架构对齐。
 [0.4.3]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.3
 [0.4.4]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.4
 [0.4.5]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.5
+[0.4.6]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.6

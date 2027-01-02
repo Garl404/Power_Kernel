@@ -1,73 +1,55 @@
-/* kmain.c - Power Kernel C 内核入口（0.4.5：内存管理） */
+/* kmain.c - Power Kernel C 内核入口（0.4.6：调度器） */
 #include "vga.h"
 #include "serial.h"
 #include "interrupt.h"
 #include "memory.h"
+#include "scheduler.h"
 
-static void put_hex(uint64_t v) {
-    static const char hex[] = "0123456789ABCDEF";
-    char buf[17];
-    buf[16] = 0;
-    for (int i = 15; i >= 0; i--) {
-        buf[i] = hex[v & 0xF];
-        v >>= 4;
+static void spin_delay(void) {
+    for (volatile int i = 0; i < 200000; i++) {
     }
-    vga_puts(buf);
-    serial_puts(buf);
 }
 
-static void put_dec(uint64_t v) {
-    char buf[24];
-    int i = 23;
-    buf[i--] = 0;
-    if (v == 0) {
-        buf[i--] = '0';
+static void task_a(void) {
+    for (;;) {
+        serial_putc('A');
+        vga_putc('A');
+        spin_delay();
     }
-    while (v > 0) {
-        buf[i--] = (char)('0' + (v % 10));
-        v /= 10;
+}
+
+static void task_b(void) {
+    for (;;) {
+        serial_putc('B');
+        vga_putc('B');
+        spin_delay();
     }
-    vga_puts(&buf[i + 1]);
-    serial_puts(&buf[i + 1]);
+}
+
+static void task_c(void) {
+    for (;;) {
+        serial_putc('C');
+        vga_putc('C');
+        spin_delay();
+    }
 }
 
 void kmain(void) {
     vga_init();
     serial_init();
-    vga_puts("Power Kernel 0.4.5 (C)\n");
-    serial_puts("Power Kernel 0.4.5 (C) serial\n");
+    vga_puts("Power Kernel 0.4.6 (C)\n");
+    serial_puts("Power Kernel 0.4.6 (C) serial\n");
+    serial_puts("scheduler: 3 tasks round-robin\n");
 
     interrupt_init();
     memory_init();
+    scheduler_init();
 
-    vga_puts("free pages: ");
-    serial_puts("free pages: ");
-    put_dec(pmm_free_count());
-    vga_puts("\n");
-    serial_puts("\n");
+    scheduler_start();      /* 先把当前 kmain 上下文注册为任务 0（空闲） */
 
-    void *p1 = pmm_alloc();
-    void *p2 = pmm_alloc();
-    void *p3 = pmm_alloc();
-    pmm_free(p2);
-
-    vga_puts("after alloc 3 / free 1: ");
-    serial_puts("after alloc 3 / free 1: ");
-    put_dec(pmm_free_count());
-    vga_puts("\n");
-    serial_puts("\n");
-
-    void *a = kmalloc(100);
-    void *b = kmalloc(200);
-    kfree(b);
-    void *c = kmalloc(50);
-    (void)a; (void)c;
-
-    vga_puts("kmalloc/kfree: OK\n");
-    serial_puts("kmalloc/kfree: OK\n");
-
-    vga_puts("memory subsystem: OK\n");
-    serial_puts("memory subsystem: OK\n");
+    task_create(task_a, "A");
+    task_create(task_b, "B");
+    task_create(task_c, "C");
 
     for (;;) {
         __asm__ volatile ("hlt");

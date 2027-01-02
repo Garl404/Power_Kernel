@@ -4,6 +4,7 @@
 #include "interrupt.h"
 #include "vga.h"
 #include "serial.h"
+#include "scheduler.h"
 
 #define PIC1_CMD   0x20
 #define PIC1_DATA  0x21
@@ -97,6 +98,7 @@ static void timer_handler(void) {
         vga_putc('.');
         serial_putc('.');
     }
+    schedule();
 }
 
 /* 键盘 scancode（set 1）→ ASCII，简化的可打印映射 */
