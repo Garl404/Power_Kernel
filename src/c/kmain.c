@@ -38,12 +38,25 @@ extern void shell_task(void);   /* 来自 shell.c */
 void kmain(void) {
     vga_init();
     serial_init();
-    vga_puts("Power Kernel 0.4.11 (C)\n");
-    serial_puts("Power Kernel 0.4.11 (C) serial\n");
-    serial_puts("shell + IPC + user mode + fork/exec/ELF\n");
+    vga_puts("Power Kernel 0.5.0 (C)\n");
+    serial_puts("Power Kernel 0.5.0 (C) serial\n");
+    serial_puts("buddy allocator + shell + fork/exec/ELF\n");
 
     interrupt_init();
     memory_init();
+    {
+        /* buddy 自检：分配/释放后空闲页数应复原（验证分裂+合并） */
+        size_t before = pmm_free_count();
+        void *p1 = pmm_alloc();
+        void *p2 = pmm_alloc();
+        pmm_free(p2);
+        void *p3 = pmm_alloc();
+        pmm_free(p1);
+        pmm_free(p3);
+        serial_puts("[buddy test: ");
+        serial_puts((pmm_free_count() == before) ? "PASS" : "FAIL");
+        serial_puts("]\n");
+    }
     syscall_init();
     usermode_init();
     scheduler_init();

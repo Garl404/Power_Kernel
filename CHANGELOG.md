@@ -5,6 +5,21 @@
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 本项目遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.5.0] - 2027-01-02
+
+开始性能优化：**buddy 物理页分配器**。
+
+### 新增
+
+- buddy 分配器（`src/c/buddy.c` / `buddy.h`）：阶 0-11，分裂/合并，
+  O(1)/O(log n) 页分配
+- 替换原来的位图 PMM（每次分配都线性扫描全部页）
+
+### 变更
+
+- `pmm_alloc` / `pmm_free` / `pmm_free_count` 委托给 buddy
+- 版本号 0.4.11 → 0.5.0
+
 ## [0.4.11] - 2027-01-02
 
 C 内核补齐 **线程（clone）+ ELF（exec）**，阶段 12「移植到 C」核心完成。
@@ -342,3 +357,4 @@ C 内核升级为**高半区**，与现有 kernel.asm 架构对齐。
 [0.4.9]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.9
 [0.4.10]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.10
 [0.4.11]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.11
+[0.5.0]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.5.0

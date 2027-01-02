@@ -1,5 +1,5 @@
 ; elf.asm - 内嵌的最小 ELF64 可执行文件（供 exec 演示，0.4.11）
-; vaddr = 0x600000（在恒等映射 [0,16MiB) 内，用户可访问）
+; vaddr = 0xD00000（在恒等映射 [0,16MiB) 内，避开 buddy 区域）
 
 BITS 64
 
@@ -17,7 +17,7 @@ elf_start:
     dw 2                            ; ET_EXEC
     dw 0x3E                         ; EM_X86_64
     dd 1                            ; e_version
-    dq 0x600000                     ; e_entry
+    dq 0xD00000                     ; e_entry
     dq elf_phdr - elf_start         ; e_phoff
     dq 0                            ; e_shoff
     dd 0                            ; e_flags
@@ -33,8 +33,8 @@ elf_phdr:
     dd 1                            ; p_type = PT_LOAD
     dd 5                            ; p_flags = R+X
     dq elf_code - elf_start         ; p_offset
-    dq 0x600000                     ; p_vaddr
-    dq 0x600000                     ; p_paddr
+    dq 0xD00000                     ; p_vaddr
+    dq 0xD00000                     ; p_paddr
     dq elf_code_end - elf_code      ; p_filesz
     dq elf_code_end - elf_code      ; p_memsz
     dq 0x1000                       ; p_align
