@@ -8,6 +8,14 @@
 #define MAX_TASKS   32
 #define STACK_SIZE  4096
 
+#define MAX_PRIO     8      /* 优先级级数（0 最高） */
+#define DEFAULT_PRIO 4
+#define BASE_SLICE   10     /* 最高优先级的时间片（tick） */
+
+#define SCHED_NORMAL 0
+#define SCHED_FIFO   1
+#define SCHED_RR     2
+
 struct tcb {
     uint64_t rsp;
     uint64_t entry;
@@ -132,20 +140,51 @@ int current_pid(void) {
     return current_task;
 }
 
+static int find_next(int old) {
+    for (int prio = 0; prio < MAX_PRIO; prio++) {
+        for (int i = 1; i <= MAX_TASKS; i++) {
+            int idx = (old + i) % MAX_TASKS;
+            if (tasks[idx].state == TASK_READY && tasks[idx].priority == prio) {
+                return idx;
+            }
+        }
+    }
+    return -1;
+}
+
+static int has_higher_ready(void) {
+    int prio = tasks[current_task].priority;
+    for (int i = 0; i < MAX_TASKS; i++) {
+        if (tasks[i].state == TASK_READY && tasks[i].priority < prio) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static void sched_demote(void) {
+    struct tcb *t = &tasks[current_task];
+    if (t->policy == SCHED_NORMAL && t->priority < MAX_PRIO - 1) {
+        t->priority++;
+    }
+    t->slice = (uint64_t)(t->priority + 1) * BASE_SLICE;
+}
+
+static void sched_promote(void) {
+    struct tcb *t = &tasks[current_task];
+    if (t->policy == SCHED_NORMAL && t->priority > 0) {
+        t->priority--;
+    }
+    t->slice = (uint64_t)(t->priority + 1) * BASE_SLICE;
+}
+
 void schedule(void) {
     int old = current_task;
     if (tasks[old].state == TASK_RUNNING) {
         tasks[old].state = TASK_READY;
     }
 
-    int next = -1;
-    for (int i = 1; i <= MAX_TASKS; i++) {
-        int idx = (old + i) % MAX_TASKS;
-        if (tasks[idx].state == TASK_READY) {
-            next = idx;
-            break;
-        }
-    }
+    int next = find_next(old);
     if (next == -1) {
         return;
     }
@@ -174,7 +213,17 @@ void scheduler_tick(void) {
             tasks[i].sleep_until = 0;
         }
     }
-    schedule();
+    /* 时间片递减；到期降级（CPU 密集） */
+    struct tcb *t = &tasks[current_task];
+    if (t->slice > 0) {
+        t->slice--;
+    }
+    if (t->slice == 0) {
+        sched_demote();
+        schedule();
+    } else if (has_higher_ready()) {
+        schedule();
+    }
 }
 
 void task_exit(uint64_t status) {
@@ -185,6 +234,7 @@ void task_exit(uint64_t status) {
 }
 
 void task_sleep(uint64_t duration) {
+    sched_promote();                       /* 阻塞 → 升级（I/O 密集） */
     tasks[current_task].state = TASK_SLEEP;
     tasks[current_task].sleep_until = ticks + duration;
     schedule();
@@ -222,6 +272,7 @@ int ipc_recv(char *buf) {
             return sender;
         }
         /* 无消息，阻塞 */
+        sched_promote();                 /* 阻塞 → 升级（I/O 密集） */
         t->state = TASK_RECV;
         schedule();
     }
@@ -339,6 +390,8 @@ void task_dump(void) {
         put_dec(tasks[i].pid);
         vga_puts(" "); serial_puts(" ");
         vga_puts(st); serial_puts(st);
+        vga_puts(" "); serial_puts(" ");
+        put_dec(tasks[i].priority);
         vga_puts(" "); serial_puts(" ");
         vga_puts(tasks[i].name); serial_puts(tasks[i].name);
         vga_puts("\n"); serial_puts("\n");

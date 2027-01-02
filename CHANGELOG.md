@@ -5,6 +5,25 @@
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 本项目遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.5.2] - 2027-01-02
+
+性能优化：**MLFQ 调度器**（优先级 + 时间片 + 升降级）。
+
+### 新增
+
+- 优先级调度：8 级（0 最高），`find_next` 按优先级选最高、同级轮转
+- 时间片：随优先级降低而增大（`(优先级+1)×10` tick），到期降级
+- MLFQ 升降级：CPU 密集任务（用完时间片）降级，阻塞任务（recv/sleep）升级
+- `tasks` 命令显示优先级；`spin` 命令创建忙等任务（降级演示）
+
+### 修复
+
+- `switch_to` 缺 `sti`（上一轮调试时移除未加回），纯忙等任务关中断饿死全系统
+
+### 变更
+
+- 版本号 0.5.1 → 0.5.2
+
 ## [0.5.1] - 2027-01-02
 
 性能优化：**slab 内核堆**。
@@ -374,3 +393,4 @@ C 内核升级为**高半区**，与现有 kernel.asm 架构对齐。
 [0.4.11]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.11
 [0.5.0]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.5.0
 [0.5.1]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.5.1
+[0.5.2]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.5.2

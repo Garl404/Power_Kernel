@@ -38,9 +38,9 @@ extern void shell_task(void);   /* 来自 shell.c */
 void kmain(void) {
     vga_init();
     serial_init();
-    vga_puts("Power Kernel 0.5.1 (C)\n");
-    serial_puts("Power Kernel 0.5.1 (C) serial\n");
-    serial_puts("buddy + slab allocators\n");
+    vga_puts("Power Kernel 0.5.2 (C)\n");
+    serial_puts("Power Kernel 0.5.2 (C) serial\n");
+    serial_puts("buddy + slab + MLFQ scheduler\n");
 
     interrupt_init();
     memory_init();

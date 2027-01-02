@@ -20,6 +20,7 @@ switch_to:
     pop r12
     pop rbp
     pop rbx
+    sti                  ; 新任务（尤其纯忙等首次进入）需要开中断，否则定时器无法抢占
     ret
 
 global enter_user
