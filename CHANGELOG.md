@@ -5,6 +5,26 @@
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 本项目遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.4.9] - 2027-01-02
+
+C 内核接入交互式 **shell**。
+
+### 新增
+
+- C 版 shell（`src/c/shell.c`）：键盘收命令、执行 help / about / version /
+  clear / echo / tasks
+- 键盘改为行缓冲（`interrupt.c`）：回车时整行经 IPC 发给 shell，支持退格
+- `task_dump`（`scheduler.c`）：打印任务列表（pid / 状态 / 名称）
+
+### 修复
+
+- `SERVER_PID` / `CLIENT_PID` 常量与新的任务顺序不符（client 把消息发给了 shell）
+- 移除定时器每秒打点（干扰 shell 显示）
+
+### 变更
+
+- 版本号 0.4.8 → 0.4.9
+
 ## [0.4.8] - 2027-01-02
 
 C 内核接入**用户态（ring 3）**：第一次在 ring 3 跑代码并走系统调用。
@@ -279,3 +299,4 @@ C 内核升级为**高半区**，与现有 kernel.asm 架构对齐。
 [0.4.6]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.6
 [0.4.7]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.7
 [0.4.8]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.8
+[0.4.9]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.9

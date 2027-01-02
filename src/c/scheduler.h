@@ -29,4 +29,7 @@ int  ipc_recv(char *buf);                      /* 阻塞，返回发送者 pid *
 void usermode_init(void);                      /* 设置 TSS + ltr */
 int  task_create_user(void (*entry)(void), const char *name);
 
+/* 调试/诊断 */
+void task_dump(void);                          /* 打印任务列表（shell 用） */
+
 #endif /* POWER_SCHEDULER_H */

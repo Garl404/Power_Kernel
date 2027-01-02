@@ -6,8 +6,8 @@
 #include "scheduler.h"
 #include "syscall.h"
 
-#define SERVER_PID 1
-#define CLIENT_PID 2
+#define SERVER_PID 2
+#define CLIENT_PID 3
 
 static void server_task(void) {
     char buf[64];
@@ -33,13 +33,14 @@ static void client_task(void) {
 }
 
 extern void user_entry(void);   /* 来自 user.asm，ring 3 用户态入口 */
+extern void shell_task(void);   /* 来自 shell.c */
 
 void kmain(void) {
     vga_init();
     serial_init();
-    vga_puts("Power Kernel 0.4.8 (C)\n");
-    serial_puts("Power Kernel 0.4.8 (C) serial\n");
-    serial_puts("IPC + user mode (ring 3)\n");
+    vga_puts("Power Kernel 0.4.9 (C)\n");
+    serial_puts("Power Kernel 0.4.9 (C) serial\n");
+    serial_puts("shell + IPC + user mode (ring 3)\n");
 
     interrupt_init();
     memory_init();
@@ -48,9 +49,10 @@ void kmain(void) {
     scheduler_init();
     scheduler_start();
 
-    task_create(server_task, "server");
-    task_create(client_task, "client");
-    task_create_user(user_entry, "user");
+    task_create(shell_task, "shell");      /* pid 1 */
+    task_create(server_task, "server");    /* pid 2 */
+    task_create(client_task, "client");    /* pid 3 */
+    task_create_user(user_entry, "user");  /* pid 4 */
 
     for (;;) {
         __asm__ volatile ("hlt");

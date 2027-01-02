@@ -1,6 +1,8 @@
 /* scheduler.c - 调度器 + IPC 实现（0.4.7）：轮转 + 邮箱消息 + 阻塞/睡眠 */
 #include <stdint.h>
 #include "scheduler.h"
+#include "vga.h"
+#include "serial.h"
 
 #define MAX_TASKS   32
 #define STACK_SIZE  4096
@@ -281,4 +283,41 @@ int task_create_user(void (*entry)(void), const char *name) {
     tss.rsp0 = (uint64_t)((uint8_t *)stacks[i] + STACK_SIZE);
 
     return i;
+}
+
+static void put_dec(uint64_t v) {
+    char buf[20];
+    int i = 19;
+    buf[i--] = 0;
+    if (v == 0) {
+        buf[i--] = '0';
+    }
+    while (v > 0) {
+        buf[i--] = (char)('0' + (v % 10));
+        v /= 10;
+    }
+    vga_puts(&buf[i + 1]);
+    serial_puts(&buf[i + 1]);
+}
+
+void task_dump(void) {
+    for (int i = 0; i < MAX_TASKS; i++) {
+        if (tasks[i].state == TASK_FREE) {
+            continue;
+        }
+        const char *st;
+        switch (tasks[i].state) {
+        case TASK_READY:   st = "ready";   break;
+        case TASK_RUNNING: st = "run";     break;
+        case TASK_RECV:    st = "recv";    break;
+        case TASK_SLEEP:   st = "sleep";   break;
+        default:           st = "?";       break;
+        }
+        put_dec(tasks[i].pid);
+        vga_puts(" "); serial_puts(" ");
+        vga_puts(st); serial_puts(st);
+        vga_puts(" "); serial_puts(" ");
+        vga_puts(tasks[i].name); serial_puts(tasks[i].name);
+        vga_puts("\n"); serial_puts("\n");
+    }
 }

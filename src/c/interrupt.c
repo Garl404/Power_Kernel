@@ -98,10 +98,6 @@ static void pic_eoi(uint8_t irq) {
 
 static void timer_handler(void) {
     tick_count++;
-    if (tick_count % 100 == 0) {
-        vga_putc('.');
-        serial_putc('.');
-    }
     scheduler_tick();
 }
 
@@ -126,15 +122,35 @@ static char scancode_to_ascii(uint8_t sc) {
     return 0;
 }
 
+static char kbd_buf[64];
+static int  kbd_len = 0;
+
+#define SHELL_PID 1
+
 static void keyboard_handler(void) {
     uint8_t sc = inb(KB_DATA);
     if (sc & 0x80) {
         return;                    /* 按键释放 */
     }
     char ch = scancode_to_ascii(sc);
-    if (ch) {
-        vga_putc(ch);
-        serial_putc(ch);
+    if (ch == '\n') {
+        kbd_buf[kbd_len] = 0;
+        vga_putc('\n');
+        serial_putc('\n');
+        ipc_send(SHELL_PID, kbd_buf);   /* 整行发给 shell */
+        kbd_len = 0;
+    } else if (ch == '\b') {
+        if (kbd_len > 0) {
+            kbd_len--;
+            vga_putc('\b');
+            serial_putc('\b');
+        }
+    } else if (ch) {
+        if (kbd_len < 63) {
+            kbd_buf[kbd_len++] = ch;
+            vga_putc(ch);
+            serial_putc(ch);
+        }
     }
 }
 
