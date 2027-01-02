@@ -8,6 +8,7 @@ SECTIONS {
 
     .multiboot : { *(.multiboot) }
     .boot      : { *(.boot) }
+    .user      : { *(.user) }
 
     . = 0xFFFFFFFF80000000;
 

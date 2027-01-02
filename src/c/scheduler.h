@@ -25,4 +25,8 @@ void task_sleep(uint64_t ticks);
 int  ipc_send(int dest, const char *msg);
 int  ipc_recv(char *buf);                      /* 阻塞，返回发送者 pid */
 
+/* 用户态 */
+void usermode_init(void);                      /* 设置 TSS + ltr */
+int  task_create_user(void (*entry)(void), const char *name);
+
 #endif /* POWER_SCHEDULER_H */

@@ -5,6 +5,26 @@
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 本项目遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.4.8] - 2027-01-02
+
+C 内核接入**用户态（ring 3）**：第一次在 ring 3 跑代码并走系统调用。
+
+### 新增
+
+- GDT 新增用户代码/数据段（DPL3）与 TSS 描述符
+- 64 位 TSS（RSP0）+ `ltr`；`task_create_user` 构造 iretq 帧切换到 ring 3
+- `enter_user` iretq 蹦床（`switch.asm`）
+- 用户态代码 `src/c/user.asm`（`.user` 段，链接到低地址）：SYS_WRITE + SYS_EXIT
+
+### 修复
+
+- 恒等映射的下级页表（pdpt_low / pd_low）缺用户位，导致 ring 3 无法访问
+  用户代码/栈（补上 user 位）
+
+### 变更
+
+- 版本号 0.4.7 → 0.4.8
+
 ## [0.4.7] - 2027-01-02
 
 C 内核接入 **IPC（消息传递）+ 系统调用（int 0x80）**。
@@ -258,3 +278,4 @@ C 内核升级为**高半区**，与现有 kernel.asm 架构对齐。
 [0.4.5]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.5
 [0.4.6]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.6
 [0.4.7]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.7
+[0.4.8]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.8

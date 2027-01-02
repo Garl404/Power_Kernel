@@ -58,18 +58,18 @@ _start:
     mov dword [eax], pdpt_low + 7        ; 恒等（present|writable|user）
     mov dword [eax + 511 * 8], pdpt_high + 3  ; 高半区（present|writable）
 
-    ; pdpt_low[0] -> pd_low
+    ; pdpt_low[0] -> pd_low（加用户位，让恒等映射 [0,16MiB) 对 ring3 可访问）
     mov eax, pdpt_low
-    mov dword [eax], pd_low + 3
+    mov dword [eax], pd_low + 7
 
-    ; pd_low：恒等映射 [0, 16 MiB)（8 × 2 MiB 大页）
+    ; pd_low：恒等映射 [0, 16 MiB)（8 × 2 MiB 大页，用户可访问）
     xor eax, eax
     mov edi, pd_low
     mov ecx, 8
 .fill_low:
     mov edx, eax
     shl edx, 21
-    or edx, 0x83
+    or edx, 0x87
     mov [edi], edx
     mov dword [edi + 4], 0
     add edi, 8
@@ -116,10 +116,23 @@ in_long_mode:
     jmp rax
 
 ; ---- 低内存数据：GDT、页表、引导栈 ----
+global gdt64
+global tss_desc
 gdt64:
-    dq 0
-    dq 0x00AF9A000000FFFF               ; 内核代码段 0x08
-    dq 0x00AF92000000FFFF               ; 内核数据段 0x10
+    dq 0                              ; 0x00 null
+    dq 0x00AF9A000000FFFF             ; 0x08 内核代码段
+    dq 0x00AF92000000FFFF             ; 0x10 内核数据段
+    dq 0x00AFF2000000FFFF             ; 0x18 用户数据段（DPL3）
+    dq 0x00AFFA000000FFFF             ; 0x20 用户代码段（DPL3）
+tss_desc:
+    dw 0x67                           ; TSS 描述符（0x28），limit
+    dw 0                              ; base[15:0]（运行时填充）
+    db 0                              ; base[23:16]
+    db 0x89                           ; access：present + DPL0 + 64-bit TSS
+    db 0x00                           ; flags
+    db 0                              ; base[31:24]
+    dd 0                              ; base[63:32]
+    dd 0                              ; 保留
 gdt64_end:
 gdt64_desc:
     dw gdt64_end - gdt64 - 1

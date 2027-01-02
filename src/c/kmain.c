@@ -32,21 +32,25 @@ static void client_task(void) {
     }
 }
 
+extern void user_entry(void);   /* 来自 user.asm，ring 3 用户态入口 */
+
 void kmain(void) {
     vga_init();
     serial_init();
-    vga_puts("Power Kernel 0.4.7 (C)\n");
-    serial_puts("Power Kernel 0.4.7 (C) serial\n");
-    serial_puts("IPC: client <-> server over syscalls\n");
+    vga_puts("Power Kernel 0.4.8 (C)\n");
+    serial_puts("Power Kernel 0.4.8 (C) serial\n");
+    serial_puts("IPC + user mode (ring 3)\n");
 
     interrupt_init();
     memory_init();
     syscall_init();
+    usermode_init();
     scheduler_init();
     scheduler_start();
 
     task_create(server_task, "server");
     task_create(client_task, "client");
+    task_create_user(user_entry, "user");
 
     for (;;) {
         __asm__ volatile ("hlt");

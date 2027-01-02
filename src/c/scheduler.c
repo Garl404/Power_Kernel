@@ -200,3 +200,85 @@ int ipc_recv(char *buf) {
         schedule();
     }
 }
+
+/* ---- 用户态（ring 3）---- */
+#define TSS_SEL        0x28
+#define USER_DATA_SEL  0x18
+#define USER_CODE_SEL  0x20
+#define USER_STACK_TOP 0xE00000    /* 用户栈（在恒等映射 [0,16MiB) 内，用户可访问） */
+
+struct tss {
+    uint32_t reserved0;
+    uint64_t rsp0;
+    uint64_t rsp1;
+    uint64_t rsp2;
+    uint64_t reserved1;
+    uint64_t ist[7];
+    uint32_t reserved2;
+    uint32_t reserved3;
+    uint16_t reserved4;
+    uint16_t iomap_base;
+} __attribute__((packed));
+
+static struct tss tss;
+
+extern uint8_t  tss_desc[];
+extern void     enter_user(void);
+
+void usermode_init(void) {
+    uint8_t *d = (uint8_t *)tss_desc;
+    uint64_t base = (uint64_t)&tss;
+    d[2] = (uint8_t)(base & 0xFF);
+    d[3] = (uint8_t)((base >> 8) & 0xFF);
+    d[4] = (uint8_t)((base >> 16) & 0xFF);
+    d[7] = (uint8_t)((base >> 24) & 0xFF);
+    *(uint32_t *)(d + 8) = (uint32_t)(base >> 32);
+    __asm__ volatile ("ltr %w0" : : "r"((uint16_t)TSS_SEL) : "memory");
+}
+
+int task_create_user(void (*entry)(void), const char *name) {
+    int i;
+    for (i = 0; i < MAX_TASKS; i++) {
+        if (tasks[i].state == TASK_FREE) {
+            break;
+        }
+    }
+    if (i == MAX_TASKS) {
+        return -1;
+    }
+
+    struct tcb *t = &tasks[i];
+    t->entry = (uint64_t)entry;
+    t->state = TASK_READY;
+    t->pid = (uint8_t)i;
+    t->priority = 4;
+    t->policy = 0;
+    t->slice = 50;
+    t->mail_head = 0;
+    t->mail_tail = 0;
+    t->mail_count = 0;
+    t->sleep_until = 0;
+    t->exit_status = 0;
+    tcb_set_name(t, name);
+
+    /* 内核栈：iretq 帧（SS/RSP/RFLAGS/CS/RIP）+ enter_user + 6 个被调用者保存寄存器 */
+    uint64_t *sp = (uint64_t *)((uint8_t *)stacks[i] + STACK_SIZE);
+    *--sp = (uint64_t)(USER_DATA_SEL | 3);   /* SS */
+    *--sp = USER_STACK_TOP;                  /* RSP */
+    *--sp = 0x202;                           /* RFLAGS：IF 置位 */
+    *--sp = (uint64_t)(USER_CODE_SEL | 3);   /* CS */
+    *--sp = (uint64_t)entry;                 /* RIP */
+    *--sp = (uint64_t)enter_user;            /* 返回地址：iretq 蹦床 */
+    *--sp = 0;                               /* rbx */
+    *--sp = 0;                               /* rbp */
+    *--sp = 0;                               /* r12 */
+    *--sp = 0;                               /* r13 */
+    *--sp = 0;                               /* r14 */
+    *--sp = 0;                               /* r15 */
+    t->rsp = (uint64_t)sp;
+
+    /* 该任务 ring3 → ring0 时切换到它自己的内核栈顶 */
+    tss.rsp0 = (uint64_t)((uint8_t *)stacks[i] + STACK_SIZE);
+
+    return i;
+}
