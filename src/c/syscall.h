@@ -12,6 +12,8 @@
 #define SYS_SLEEP   6
 #define SYS_YIELD   7
 #define SYS_FORK    8
+#define SYS_EXEC    10
+#define SYS_CLONE   11
 
 /* 中断帧寄存器布局（与 isr_common / syscall_entry 压栈顺序一致） */
 struct regs {

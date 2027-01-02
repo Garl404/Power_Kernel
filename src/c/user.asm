@@ -3,6 +3,8 @@ BITS 64
 
 section .user
 
+extern elf_start
+
 global user_entry
 global child_entry
 
@@ -24,10 +26,9 @@ user_entry:
     jmp .hang
 
 child_entry:
-    ; 子进程：写 "child"
-    mov rax, 1              ; SYS_WRITE
-    mov rdi, msg_child
-    mov rsi, 6
+    ; 子进程：exec 加载内嵌 ELF（打印 "elf"）
+    mov rax, 10             ; SYS_EXEC
+    mov rdi, elf_start
     int 0x80
     ; 退出
     mov rax, 0
@@ -37,4 +38,3 @@ child_entry:
     jmp .hang2
 
 msg_parent: db "parent", 0
-msg_child:  db "child", 0

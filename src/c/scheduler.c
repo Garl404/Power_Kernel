@@ -84,6 +84,7 @@ void scheduler_start(void) {
     tasks[0].priority = 7;
     tasks[0].policy = 0;
     tasks[0].slice = 0;
+    tasks[0].cr3 = vmm_current();   /* 空闲任务用当前（内核）地址空间 */
     tcb_set_name(&tasks[0], "idle");
     current_task = 0;
 }
@@ -247,7 +248,7 @@ void usermode_init(void) {
     __asm__ volatile ("ltr %w0" : : "r"((uint16_t)TSS_SEL) : "memory");
 }
 
-int task_create_user(void (*entry)(void), const char *name) {
+static int create_user_task(void (*entry)(void), const char *name, uint64_t cr3, uint64_t user_stack) {
     int i;
     for (i = 0; i < MAX_TASKS; i++) {
         if (tasks[i].state == TASK_FREE) {
@@ -265,57 +266,7 @@ int task_create_user(void (*entry)(void), const char *name) {
     t->priority = 4;
     t->policy = 0;
     t->slice = 50;
-    t->cr3 = vmm_current();
-    t->mail_head = 0;
-    t->mail_tail = 0;
-    t->mail_count = 0;
-    t->sleep_until = 0;
-    t->exit_status = 0;
-    tcb_set_name(t, name);
-
-    /* 内核栈：iretq 帧（SS/RSP/RFLAGS/CS/RIP）+ enter_user + 6 个被调用者保存寄存器 */
-    uint64_t *sp = (uint64_t *)((uint8_t *)stacks[i] + STACK_SIZE);
-    *--sp = (uint64_t)(USER_DATA_SEL | 3);   /* SS */
-    *--sp = USER_STACK_TOP;                  /* RSP */
-    *--sp = 0x202;                           /* RFLAGS：IF 置位 */
-    *--sp = (uint64_t)(USER_CODE_SEL | 3);   /* CS */
-    *--sp = (uint64_t)entry;                 /* RIP */
-    *--sp = (uint64_t)enter_user;            /* 返回地址：iretq 蹦床 */
-    *--sp = 0;                               /* rbx */
-    *--sp = 0;                               /* rbp */
-    *--sp = 0;                               /* r12 */
-    *--sp = 0;                               /* r13 */
-    *--sp = 0;                               /* r14 */
-    *--sp = 0;                               /* r15 */
-    t->rsp = (uint64_t)sp;
-
-    return i;
-}
-
-int fork_user(void (*child_entry)(void), const char *name) {
-    uint64_t new_cr3 = vmm_new_space();
-    if (new_cr3 == 0) {
-        return -1;
-    }
-
-    int i;
-    for (i = 0; i < MAX_TASKS; i++) {
-        if (tasks[i].state == TASK_FREE) {
-            break;
-        }
-    }
-    if (i == MAX_TASKS) {
-        return -1;
-    }
-
-    struct tcb *t = &tasks[i];
-    t->entry = (uint64_t)child_entry;
-    t->state = TASK_READY;
-    t->pid = (uint8_t)i;
-    t->priority = 4;
-    t->policy = 0;
-    t->slice = 50;
-    t->cr3 = new_cr3;                     /* 子进程独立地址空间 */
+    t->cr3 = cr3;
     t->mail_head = 0;
     t->mail_tail = 0;
     t->mail_count = 0;
@@ -325,10 +276,10 @@ int fork_user(void (*child_entry)(void), const char *name) {
 
     uint64_t *sp = (uint64_t *)((uint8_t *)stacks[i] + STACK_SIZE);
     *--sp = (uint64_t)(USER_DATA_SEL | 3);
-    *--sp = CHILD_STACK_TOP;              /* 子进程独立用户栈 */
+    *--sp = user_stack;
     *--sp = 0x202;
     *--sp = (uint64_t)(USER_CODE_SEL | 3);
-    *--sp = (uint64_t)child_entry;
+    *--sp = (uint64_t)entry;
     *--sp = (uint64_t)enter_user;
     *--sp = 0;
     *--sp = 0;
@@ -339,6 +290,22 @@ int fork_user(void (*child_entry)(void), const char *name) {
     t->rsp = (uint64_t)sp;
 
     return i;
+}
+
+int task_create_user(void (*entry)(void), const char *name) {
+    return create_user_task(entry, name, vmm_current(), USER_STACK_TOP);
+}
+
+int fork_user(void (*child_entry)(void), const char *name) {
+    uint64_t new_cr3 = vmm_new_space();
+    if (new_cr3 == 0) {
+        return -1;
+    }
+    return create_user_task(child_entry, name, new_cr3, CHILD_STACK_TOP);
+}
+
+int clone_user(void (*entry)(void), const char *name, uint64_t stack) {
+    return create_user_task(entry, name, vmm_current(), stack);
 }
 
 static void put_dec(uint64_t v) {

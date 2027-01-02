@@ -5,6 +5,25 @@
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 本项目遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.4.11] - 2027-01-02
+
+C 内核补齐 **线程（clone）+ ELF（exec）**，阶段 12「移植到 C」核心完成。
+
+### 新增
+
+- `clone`（`SYS_CLONE` + `clone_user`）：创建共享地址空间的线程（独立栈）
+- `exec`（`SYS_EXEC` + `elf_exec`）：解析 ELF64 头、加载 PT_LOAD 段、在入口创建用户任务
+- 内嵌最小 ELF64 可执行文件（`src/c/elf.asm`，打印 "elf"）
+
+### 修复
+
+- `scheduler_start` 没给空闲任务（task 0）设置 `cr3`，导致切回空闲任务时
+  `vmm_switch(0)` 把 CR3 设成 0、页表失效、三重故障
+
+### 变更
+
+- 版本号 0.4.10 → 0.4.11
+
 ## [0.4.10] - 2027-01-02
 
 C 内核接入**进程模型（fork）+ 每进程地址空间**。
@@ -322,3 +341,4 @@ C 内核升级为**高半区**，与现有 kernel.asm 架构对齐。
 [0.4.8]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.8
 [0.4.9]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.9
 [0.4.10]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.10
+[0.4.11]: https://github.com/Garl404/Power_Kernel/releases/tag/v0.4.11

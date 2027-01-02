@@ -16,6 +16,8 @@ if errorlevel 1 exit /b 1
 if errorlevel 1 exit /b 1
 %NASM% -f elf64 -o build\user.o src\c\user.asm
 if errorlevel 1 exit /b 1
+%NASM% -f elf64 -o build\elf_bin.o src\c\elf.asm
+if errorlevel 1 exit /b 1
 clang %CFLAGS% -c src\c\kmain.c -o build\kmain.o
 if errorlevel 1 exit /b 1
 clang %CFLAGS% -c src\c\vga.c -o build\vga.o
@@ -34,7 +36,9 @@ clang %CFLAGS% -c src\c\syscall.c -o build\syscall.o
 if errorlevel 1 exit /b 1
 clang %CFLAGS% -c src\c\shell.c -o build\shell.o
 if errorlevel 1 exit /b 1
-ld.lld -T src\c\linker.ld -o build\kernel_c.elf build\boot.o build\int.o build\switch.o build\syscall_stub.o build\user.o build\kmain.o build\vga.o build\serial.o build\interrupt.o build\memory.o build\scheduler.o build\vmm.o build\syscall.o build\shell.o
+clang %CFLAGS% -c src\c\elf.c -o build\elf.o
+if errorlevel 1 exit /b 1
+ld.lld -T src\c\linker.ld -o build\kernel_c.elf build\boot.o build\int.o build\switch.o build\syscall_stub.o build\user.o build\elf_bin.o build\kmain.o build\vga.o build\serial.o build\interrupt.o build\memory.o build\scheduler.o build\vmm.o build\syscall.o build\shell.o build\elf.o
 if errorlevel 1 exit /b 1
 llvm-objcopy -O binary build\kernel_c.elf build\kernel_c.bin
 if errorlevel 1 exit /b 1

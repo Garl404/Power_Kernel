@@ -9,6 +9,7 @@ nasm -f elf64 -o build/int.o src/c/int.asm
 nasm -f elf64 -o build/switch.o src/c/switch.asm
 nasm -f elf64 -o build/syscall_stub.o src/c/syscall.asm
 nasm -f elf64 -o build/user.o src/c/user.asm
+nasm -f elf64 -o build/elf_bin.o src/c/elf.asm
 for f in src/c/*.c; do
     obj="build/$(basename "$f" .c).o"
     clang $CFLAGS -c "$f" -o "$obj"

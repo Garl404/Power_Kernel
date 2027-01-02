@@ -4,6 +4,7 @@
 #include "scheduler.h"
 #include "vga.h"
 #include "serial.h"
+#include "elf.h"
 
 extern void syscall_entry(void);
 extern void idt_install(uint8_t num, uint64_t base, uint8_t flags);
@@ -43,6 +44,12 @@ void c_syscall_handler(struct regs *r) {
         break;
     case SYS_FORK:
         r->rax = (uint64_t)fork_user((void (*)(void))r->rdi, "child");
+        break;
+    case SYS_CLONE:
+        r->rax = (uint64_t)clone_user((void (*)(void))r->rdi, "thread", r->rsi);
+        break;
+    case SYS_EXEC:
+        r->rax = (uint64_t)elf_exec((uint8_t *)r->rdi);
         break;
     default:
         r->rax = (uint64_t)-1;
